@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hoja de Trabajo: Creación de una Gráfica de Gantt</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              blue: {
+                50: '#F0F9FF',
+                100: '#E0F2FE',
+                200: '#BAE6FD',
+                300: '#7DD3FC',
+                500: '#0EA5E9',
+                600: '#0284C7',
+                700: '#0369A1',
+                900: '#0C4A6E',
+              },
+              yellow: {
+                50: '#FEFCE8',
+                100: '#FEF9C3',
+                200: '#FEF08A',
+                300: '#FDE047',
+                500: '#EAB308',
+                600: '#CA8A04',
+                700: '#A16207',
+              }
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* PROTECCIÓN DE COPIA: Deshabilitar la selección de texto en todo el cuerpo del documento */
+    body {
+      -webkit-user-select: none; /* Safari */
+      -moz-user-select: none;    /* Firefox */
+      -ms-user-select: none;     /* IE/Edge */
+      user-select: none;         /* Estándar */
+    }
+
+    /* Permitir la selección e inserción de texto ÚNICAMENTE en campos donde el estudiante debe escribir */
+    input, textarea, select {
+      -webkit-user-select: text !important;
+      -moz-user-select: text !important;
+      -ms-user-select: text !important;
+      user-select: text !important;
+    }
+
+    /* Estilos de impresión premium */
+    @media print {
+      body {
+        background-color: white !important;
+        color: black !important;
+        font-size: 12px;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-border {
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 6px !important;
+      }
+      .print-shadow-none {
+        box-shadow: none !important;
+      }
+      .print-textarea-line {
+        border-bottom: 1px solid #94a3b8 !important;
+        border-top: none !important;
+        border-left: none !important;
+        border-right: none !important;
+        background: transparent !important;
+        height: 80px !important;
+        resize: none;
+      }
+      .print-input-line {
+        border-bottom: 1px dashed #94a3b8 !important;
+        border-top: none !important;
+        border-left: none !important;
+        border-right: none !important;
+        background: transparent !important;
+      }
+      .page-break {
+        page-break-before: always;
+      }
+    }
+    .transition-all-300 {
+      transition: all 0.3s ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-brand-blue-50 via-white to-brand-yellow-50 min-h-screen text-slate-800 font-sans antialiased pb-20">
+
+  <!-- BARRA DE CONTROL FLOTANTE (Solo visible en Web) -->
+  <div class="no-print sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-brand-blue-100 shadow-sm px-4 py-3 mb-6">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="p-2 bg-brand-yellow-100 text-brand-yellow-700 rounded-lg">
+          <!-- Icono de Cronograma / Gantt -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+        </span>
+        <div>
+          <h1 class="text-sm md:text-base font-bold text-brand-blue-900">Hoja de Trabajo Práctica</h1>
+          <p class="text-xs text-slate-500 font-medium">Diseño, Control y Gamificación de Proyectos</p>
+        </div>
+      </div>
+
+      <!-- Barra de Progreso y Acciones -->
+      <div class="flex items-center gap-4 flex-wrap">
+        <div class="flex items-center gap-2 bg-brand-blue-50 px-3 py-1.5 rounded-full border border-brand-blue-200">
+          <span class="text-xs font-semibold text-brand-blue-700">Progreso:</span>
+          <span id="progress-percent" class="text-xs font-extrabold text-brand-blue-950">0%</span>
+          <div class="w-20 bg-brand-yellow-100 rounded-full h-2">
+            <div id="progress-bar" class="bg-brand-blue-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <button onclick="window.print()" class="flex items-center gap-2 bg-brand-blue-600 hover:bg-brand-blue-700 text-white font-medium text-xs md:text-sm px-4 py-2 rounded-lg shadow-sm transition-all-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+          Exportar a PDF / Imprimir
+        </button>
+
+        <button onclick="resetWorksheet()" class="flex items-center gap-1.5 border border-slate-300 hover:border-slate-400 text-slate-600 font-medium text-xs px-3 py-2 rounded-lg transition-all-300 bg-white">
+          Reiniciar Hoja
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="max-w-4xl mx-auto px-4">
+    
+    <!-- CABECERA DE LA HOJA DE TRABAJO -->
+    <header class="bg-gradient-to-r from-brand-blue-100 to-brand-yellow-100 border border-brand-blue-200/50 rounded-2xl p-6 md:p-8 mb-6 shadow-sm print-border print-shadow-none">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <span class="inline-block bg-brand-yellow-200 text-brand-yellow-900 text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-2">
+            Administración Científica • 5to. Bachillerato
+          </span>
+          <h2 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Hoja de Trabajo: Creación de una Gráfica de Gantt
+          </h2>
+          <p class="text-slate-600 mt-1 text-sm md:text-base">
+            Planificación de Procesos, Asignación de Recursos y Simulador de Control de Crisis
+          </p>
+        </div>
+        <div class="text-left md:text-right text-xs text-slate-500">
+          <p class="font-semibold text-slate-700">Ponderación Total: 100 Pts.</p>
+          <p>Mapeo de líneas de actuación y control de desviaciones</p>
+        </div>
+      </div>
+
+      <!-- SECCIÓN DE IDENTIFICACIÓN DEL ALUMNO -->
+      <div class="mt-6 pt-6 border-t border-brand-blue-200/50 grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="md:col-span-2">
+          <label class="block text-xs font-bold text-brand-blue-900 uppercase tracking-wide mb-1">Nombre Completo del Estudiante:</label>
+          <input type="text" id="student-name" oninput="updateProgress()" class="w-full bg-white/80 border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-blue-500 focus:border-brand-blue-500 transition-all-300 print-input-line" placeholder="Apellidos, Nombres">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-brand-blue-900 uppercase tracking-wide mb-1">Grado y Sección:</label>
+          <input type="text" id="student-grade" oninput="updateProgress()" class="w-full bg-white/80 border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-blue-500 focus:border-brand-blue-500 transition-all-300 print-input-line" placeholder="Ej: 5to. Bachillerato 'A'">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-brand-blue-900 uppercase tracking-wide mb-1">Clave / Fecha:</label>
+          <input type="text" id="student-key" oninput="updateProgress()" class="w-full bg-white/80 border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-blue-500 focus:border-brand-blue-500 transition-all-300 print-input-line" placeholder="Clave - DD/MM/AAAA">
+        </div>
+      </div>
+    </header>
+
+    <!-- INTRODUCCIÓN PEDAGÓGICA -->
+    <section class="bg-brand-blue-50/50 border-l-4 border-brand-blue-500 p-4 rounded-r-xl mb-6 text-xs md:text-sm text-slate-700 print-border">
+      <h3 class="font-bold text-brand-blue-900 uppercase mb-1">Concepto Clave:</h3>
+      <p>La **Gráfica de Gantt** es una herramienta de control y diagramación que permite organizar procesos y procedimientos de manera eficiente. Sirve para visualizar las metas programadas en función del tiempo, permitiendo monitorear desviaciones en la ejecución real de las tareas.</p>
+    </section>
+
+    <!-- PASO 1: OBJETIVO Y ALCANCE -->
+    <section class="bg-white border border-slate-100 rounded-2xl p-6 mb-6 shadow-sm print-border print-shadow-none">
+      <div class="flex items-center gap-2 mb-4 border-b border-slate-100 pb-3">
+        <span class="w-7 h-7 bg-brand-blue-100 text-brand-blue-700 rounded-full flex items-center justify-center font-bold text-sm">1</span>
+        <h3 class="text-lg font-bold text-slate-800">Definir el Objetivo y el Alcance (15 Puntos)</h3>
+      </div>
+      
+      <p class="text-sm text-slate-600 mb-4">
+        Todo proceso de control administrativo parte de objetivos medibles y delimitados. Establezca los parámetros generales del proyecto escolar o empresarial que diagramará en su cronograma.
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del Proyecto:</label>
+          <input type="text" id="project-name" oninput="updateProgress()" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-brand-blue-500 transition-all-300 print-input-line" placeholder="Ej: Lanzamiento de Microempresa Escolar">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Objetivo General (Metas medibles):</label>
+          <input type="text" id="project-objective" oninput="updateProgress()" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-brand-blue-500 transition-all-300 print-input-line" placeholder="Ej: Diseñar y vender 50 unidades en 12 días">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Fecha de Inicio Programada:</label>
+          <input type="text" id="project-start" oninput="updateProgress()" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-brand-blue-500 transition-all-300 print-input-line" placeholder="Ej: Lunes de la próxima semana">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Fecha de Entrega / Fin:</label>
+          <input type="text" id="project-end" oninput="updateProgress()" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-brand-blue-500 transition-all-300 print-input-line" placeholder="Ej: Viernes de la semana subsiguiente">
+        </div>
+      </div>
+    </section>
+
+    <!-- PASO 2, 3 y 4: TABLA DE PLANIFICACIÓN -->
+    <section class="bg-white border border-slate-100 rounded-2xl p-6 mb-6 shadow-sm print-border print-shadow-none">
+      <div class="flex flex-wrap justify-between items-center gap-3 mb-4 border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 bg-brand-blue-100 text-brand-blue-700 rounded-full flex items-center justify-center font-bold text-sm">2</span>
+          <h3 class="text-lg font-bold text-slate-800">Desglose de Actividades, Responsables y Tiempos (25 Puntos)</h3>
+        </div>
+        <button onclick="addTaskRow()" class="no-print bg-brand-blue-50 hover:bg-brand-blue-100 text-brand-blue-700 font-semibold text-xs px-3 py-1.5 rounded-lg border border-brand-blue-200 transition-all-300 flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+          Añadir Tarea
+        </button>
+      </div>
+
+      <p class="text-sm text-slate-600 mb-4">
+        Defina los procesos y trabajos requeridos. Asigne a cada uno un responsable individual de cumplimiento (principio de control) y establezca los parámetros de tiempo (día de inicio y duración).
+      </p>
+
+      <!-- Tabla de Entradas de Tareas -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs md:text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-[10px] tracking-wider font-bold">
+              <th class="p-3 w-12">No.</th>
+              <th class="p-3">Línea de Actuación / Tarea</th>
+              <th class="p-3 w-40">Responsable</th>
+              <th class="p-3 w-24 text-center">Día Inicio</th>
+              <th class="p-3 w-24 text-center">Duración (Días)</th>
+              <th class="p-3 w-12 text-center no-print">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="task-table-body" class="divide-y divide-slate-100">
+            <!-- Renders dinámicos vía JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PASO 5: LA GRÁFICA DE GANTT INTERACTIVA -->
+    <section class="bg-white border border-slate-100 rounded-2xl p-6 mb-6 shadow-sm print-border print-shadow-none">
+      <div class="flex items-center gap-2 mb-4 border-b border-slate-100 pb-3">
+        <span class="w-7 h-7 bg-brand-blue-100 text-brand-blue-700 rounded-full flex items-center justify-center font-bold text-sm">3</span>
+        <h3 class="text-lg font-bold text-slate-800">Visualización de la Gráfica de Gantt (20 Puntos)</h3>
+      </div>
+
+      <p class="text-sm text-slate-600 mb-4">
+        A continuación se grafica de forma automatizada su cronograma en una escala de 12 días basada en los datos de la serie anterior. Modifique los días y duraciones arriba para observar cómo se desplazan y traslapan las barras de trabajo.
+      </p>
+
+      <!-- Panel de la Gráfica -->
+      <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 overflow-x-auto print-border">
+        
+        <!-- Días Encabezado -->
+        <div class="flex min-w-[650px] mb-2 border-b border-slate-200 pb-2">
+          <div class="w-1/4 font-bold text-xs text-slate-500 uppercase tracking-wide">Tarea / Líder</div>
+          <div class="w-3/4 grid grid-cols-12 gap-1 text-center font-extrabold text-[10px] text-slate-600">
+            <div>Día 1</div><div>Día 2</div><div>Día 3</div><div>Día 4</div><div>Día 5</div>
+            <div>Día 6</div><div>Día 7</div><div>Día 8</div><div>Día 9</div><div>Día 10</div>
+            <div>Día 11</div><div>Día 12</div>
+          </div>
+        </div>
+
+        <!-- Filas de la Gráfica de Gantt (Dinámicas) -->
+        <div id="gantt-chart-rows" class="min-w-[650px] space-y-3">
+          <!-- Renders dinámicos vía JS -->
+        </div>
+
+      </div>
+    </section>
+
+    <!-- PÁGINA NUEVA DE IMPRESIÓN -->
+    <div class="page-break"></div>
+
+    <!-- NUEVA SERIE GAMIFICADA: EL SIMULADOR DE CRISIS -->
+    <section class="bg-white border border-slate-100 rounded-2xl p-6 mb-6 shadow-sm print-border print-shadow-none">
+      <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-3 flex-wrap gap-3">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 bg-brand-yellow-200 text-brand-yellow-700 rounded-full flex items-center justify-center font-bold text-sm">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"></path></svg>
+          </span>
+          <h3 class="text-lg font-bold text-slate-800">Simulador: Misión de Rescate del Cronograma (20 Puntos)</h3>
+        </div>
+        <!-- Marcador de Gamificación en la Web -->
+        <div class="no-print bg-slate-900 text-white rounded-xl px-4 py-2 flex items-center gap-4 text-xs">
+          <div>
+            <div class="text-[9px] text-slate-400 font-bold uppercase">Salud del Cronograma</div>
+            <div id="game-status" class="font-extrabold text-brand-yellow-400">Estable</div>
+          </div>
+          <div class="h-8 w-px bg-slate-700"></div>
+          <div>
+            <div class="text-[9px] text-slate-400 font-bold uppercase">Índice Operativo (IEO)</div>
+            <div id="game-score" class="font-black text-white text-sm">70 / 100 Pts</div>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-sm text-slate-600 mb-6">
+        Asuma el rol de <strong>Director de Operaciones</strong>. El proyecto ha iniciado ejecución pero enfrenta incidentes graves. Seleccione la decisión de control estratégico que tomará para cada crisis de la escala. Su decisión afectará directamente la salud del cronograma en tiempo real.
+      </p>
+
+      <div class="space-y-6">
+        <!-- Crisis 1 -->
+        <div class="p-4 rounded-xl bg-slate-50/50 border border-slate-200 hover:border-brand-blue-300 transition-all-300 print-border">
+          <div class="flex items-start gap-3">
+            <div class="bg-brand-blue-100 text-brand-blue-700 w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs mt-0.5">1</div>
+            <div class="w-full">
+              <h4 class="text-sm font-bold text-slate-800">Crisis de Suministro: Retraso de Materia Prima</h4>
+              <p class="text-xs text-slate-500 mt-1 mb-3">
+                El proveedor de la Tarea 2 ("Compra e inventario") notifica que el camión de distribución sufrió un percance vial y llegará con **2 días de retraso**. Esto retrasará la producción (Tarea 3). ¿Qué acción correctiva toma?
+              </p>
+              <div>
+                <select id="game-crisis-1" onchange="evaluateGame()" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs font-semibold text-slate-700 focus:ring-1 focus:ring-brand-blue-500 interactive-select">
+                  <option value="">--Seleccionar Acción Estratégica--</option>
+                  <option value="inaccion">Opción A: No hacer nada, confiar en que el equipo trabajará horas extras no pagadas para recuperar el tiempo (Inacción).</option>
+                  <option value="control">Opción B: Activar de inmediato un proveedor alterno local previamente cotizado (Control preventivo/concurrente con holgura).</option>
+                  <option value="recorte">Opción C: Eliminar el control de calidad de la materia prima al recibirla para compensar los días perdidos (Recorte de estándares).</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Crisis 2 -->
+        <div class="p-4 rounded-xl bg-slate-50/50 border border-slate-200 hover:border-brand-blue-300 transition-all-300 print-border">
+          <div class="flex items-start gap-3">
+            <div class="bg-brand-blue-100 text-brand-blue-700 w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs mt-0.5">2</div>
+            <div class="w-full">
+              <h4 class="text-sm font-bold text-slate-800">Crisis Humana: Sobrecarga del Líder de Operación</h4>
+              <p class="text-xs text-slate-500 mt-1 mb-3">
+                Debido a un error de diagramación en paralelo, se observa que la analista **Ana Martínez** es responsable de 3 tareas críticas simultáneas, provocando un cuello de botella y fatiga. ¿Cómo equilibra el control de recursos?
+              </p>
+              <div>
+                <select id="game-crisis-2" onchange="evaluateGame()" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs font-semibold text-slate-700 focus:ring-1 focus:ring-brand-blue-500 interactive-select">
+                  <option value="">--Seleccionar Acción Estratégica--</option>
+                  <option value="presion">Opción A: Exigir a Ana Martínez cumplir con las metas asignadas bajo apercibimiento administrativo (Modelo Autocrático de Control).</option>
+                  <option value="nivelacion">Opción B: Nivelar recursos en el Gantt: reasignar una tarea no crítica a otro miembro calificado del equipo (Distribución racional).</option>
+                  <option value="postergacion">Opción C: Postergar indefinidamente las tareas duplicadas hasta que Ana se desocupe, sin avisar al cliente (Pérdida de oportunidad).</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Crisis 3 -->
+        <div class="p-4 rounded-xl bg-slate-50/50 border border-slate-200 hover:border-brand-blue-300 transition-all-300 print-border">
+          <div class="flex items-start gap-3">
+            <div class="bg-brand-blue-100 text-brand-blue-700 w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs mt-0.5">3</div>
+            <div class="w-full">
+              <h4 class="text-sm font-bold text-slate-800">Crisis Comercial: Presión por Adelanto de Entrega</h4>
+              <p class="text-xs text-slate-500 mt-1 mb-3">
+                El cliente solicita adelantar la fecha de entrega del proyecto **3 días antes de lo planificado**. Ofrece un bono económico si se logra, pero amenaza con sancionar si el producto final falla. ¿Cómo actúa?
+              </p>
+              <div>
+                <select id="game-crisis-3" onchange="evaluateGame()" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs font-semibold text-slate-700 focus:ring-1 focus:ring-brand-blue-500 interactive-select">
+                  <option value="">--Seleccionar Acción Estratégica--</option>
+                  <option value="aceleracion">Opción A: Aceptar de inmediato el bono y ordenar acelerar las fases productivas saltándose las pruebas finales de error (Aceptación de alto riesgo).</option>
+                  <option value="negociacion">Opción B: Analizar la ruta crítica del Gantt; proponer adelantar solo las tareas paralelas seguras y solicitar un co-líder de apoyo (Fast-tracking negociado).</option>
+                  <option value="rechazo">Opción C: Rechazar la propuesta tajantemente sin analizar alternativas, cerrando la comunicación con el cliente (Inflexibilidad operativa).</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PASO 6: SEGUIMIENTO Y CONTROL (Ciclo PDCA) -->
+    <section class="bg-white border border-slate-100 rounded-2xl p-6 mb-6 shadow-sm print-border print-shadow-none">
+      <div class="flex items-center gap-2 mb-4 border-b border-slate-100 pb-3">
+        <span class="w-7 h-7 bg-brand-blue-100 text-brand-blue-700 rounded-full flex items-center justify-center font-bold text-sm">4</span>
+        <h3 class="text-lg font-bold text-slate-800">Seguimiento, Control y Principios (20 Puntos)</h3>
+      </div>
+
+      <p class="text-sm text-slate-600 mb-4">
+        Toda gráfica de planificación carece de valor si no se le asocian los principios del control eficaz. Responda con rigor técnico basándose en su propuesta conceptual:
+      </p>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-2">
+            1. Diagnóstico de Control Concurrente: ¿Cómo utilizaría de manera práctica su gráfica de Gantt a mitad de ejecución para aplicar una "Acción Correctiva" si nota un retraso de 2 días en la Tarea 2?
+          </label>
+          <textarea id="pdca-text-1" oninput="updateProgress()" rows="3" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brand-blue-500 focus:border-brand-blue-500 focus:bg-white transition-all-300 print-textarea-line" placeholder="Escriba su análisis de control aquí..."></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-2">
+            2. Principios de Control: Explique por qué esta gráfica de Gantt cumple con los principios de Oportunidad y Claridad en comparación con un simple listado escrito sin cronogramas.
+          </label>
+          <textarea id="pdca-text-2" oninput="updateProgress()" rows="3" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brand-blue-500 focus:border-brand-blue-500 focus:bg-white transition-all-300 print-textarea-line" placeholder="Escriba su análisis conceptual aquí..."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- FIRMAS Y EVALUACIÓN DOCENTE -->
+    <section class="bg-gradient-to-r from-brand-blue-50 to-brand-yellow-50 border border-brand-blue-200/30 rounded-2xl p-6 shadow-sm print-border print-shadow-none">
+      <h3 class="text-sm font-bold text-brand-blue-950 uppercase tracking-wider mb-3">Autoevaluación y Entrega</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <p class="text-xs text-slate-600 leading-relaxed mb-3">
+            Al firmar o enviar este documento digitalmente, el alumno de **5to. Bachillerato** se responsabiliza de haber diseñado el plan operativo con honestidad y rigor analítico.
+          </p>
+          <div class="mt-4 pt-8 border-t border-slate-300 text-center">
+            <p class="text-xs text-slate-500">Firma del Estudiante</p>
+          </div>
+        </div>
+        
+        <div class="flex flex-col justify-center bg-white p-4 rounded-xl border border-brand-blue-100 print-border">
+          <div class="text-xs text-slate-700 font-bold mb-2 text-center uppercase">Punteo y Revisión Docente</div>
+          <div class="flex items-center justify-center gap-2">
+            <div class="w-16 h-12 border-2 border-dashed border-slate-400 rounded-lg flex items-center justify-center text-lg font-bold text-slate-400">/ 100</div>
+            <div class="text-[10px] text-slate-400 leading-normal">
+              <p>Paso 1 (Objetivo): ___/15</p>
+              <p>Pasos 2-4 (Desglose): ___/25</p>
+              <p>Paso 5 (Diseño Gantt): ___/20</p>
+              <p>Pasos Extra (Gamificación): ___/20</p>
+              <p>Paso 6 (Control PDCA): ___/20</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- NOTIFICADOR TOAST (Solo en Web) -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300">
+    <span class="p-1 bg-brand-yellow-500 text-slate-900 rounded-full">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+    </span>
+    <span id="toast-message">¡Cambios registrados! Su cronograma de Gantt se ha actualizado.</span>
+  </div>
+
+  <script>
+    /* LÓGICA DE PROTECCIÓN ANTI-COPIA (Anti-Copy, Paste & Inspect) */
+    
+    // 1. Bloquear Clic Derecho (Menú Contextual)
+    document.addEventListener('contextmenu', function(e) {
+      e.preventDefault();
+      showToast("La función de clic derecho está deshabilitada en esta evaluación.");
+    });
+
+    // 2. Bloquear Copiado de Texto (Ctrl+C, Ctrl+X y eventos del navegador)
+    document.addEventListener('copy', function(e) {
+      e.preventDefault();
+      showToast("La copia de contenido de esta hoja de trabajo está prohibida.");
+    });
+    document.addEventListener('cut', function(e) {
+      e.preventDefault();
+      showToast("La copia de contenido de esta hoja de trabajo está prohibida.");
+    });
+
+    // 3. Bloquear Pegar Contenido (Ctrl+V) para evitar copia de respuestas de Internet
+    document.addEventListener('paste', function(e) {
+      e.preventDefault();
+      showToast("El copiado directo de respuestas externas ha sido bloqueado.");
+    });
+
+    // 4. Bloquear combinaciones de teclas de inspección de código (F12, Ctrl+Shift+I, Ctrl+U)
+    document.addEventListener('keydown', function(e) {
+      // F12
+      if (e.keyCode === 123) {
+        e.preventDefault();
+        showToast("La consola de desarrollador está deshabilitada.");
+        return false;
+      }
+      // Ctrl+U (Ver código fuente)
+      if (e.ctrlKey && e.keyCode === 85) {
+        e.preventDefault();
+        showToast("Ver el código fuente está inhabilitado.");
+        return false;
+      }
+      // Ctrl+Shift+I o Ctrl+Shift+J (Inspeccionar)
+      if (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 74)) {
+        e.preventDefault();
+        showToast("La inspección de código está deshabilitada.");
+        return false;
+      }
+      // Bloquear atajos Ctrl+C, Ctrl+V, Ctrl+X desde el teclado
+      if (e.ctrlKey && (e.keyCode === 67 || e.keyCode === 86 || e.keyCode === 88)) {
+        e.preventDefault();
+        showToast("Atajos de copia y pegado deshabilitados.");
+        return false;
+      }
+    });
+
+    // Tareas iniciales por defecto para que la página cargue con datos de ejemplo
+    let tasks = [
+      { id: 1, name: 'Definición de metas y diseño de marca', resp: 'Ana Martínez', start: 1, duration: 3 },
+      { id: 2, name: 'Compra e inventario de materias primas', resp: 'Carlos Ortiz', start: 3, duration: 4 },
+      { id: 3, name: 'Fase de producción y manufactura de lotes', resp: 'Sofía Méndez', start: 6, duration: 4 },
+      { id: 4, name: 'Distribución y venta directa al cliente', resp: 'Javier Luna', start: 9, duration: 3 }
+    ];
+
+    let lastProgress = 0;
+
+    // Campos a validar para progreso
+    const formFields = [
+      'student-name', 'student-grade', 'student-key',
+      'project-name', 'project-objective', 'project-start', 'project-end',
+      'game-crisis-1', 'game-crisis-2', 'game-crisis-3',
+      'pdca-text-1', 'pdca-text-2'
+    ];
+
+    // Renderiza la tabla de edición de tareas
+    function renderTaskTable() {
+      const tbody = document.getElementById('task-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      tasks.forEach((task, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition-colors';
+        
+        tr.innerHTML = `
+          <td class="p-3 font-semibold text-slate-500 text-center">${idx + 1}</td>
+          <td class="p-3">
+            <input type="text" value="${task.name}" oninput="updateTaskValue(${task.id}, 'name', this.value)" class="w-full bg-transparent border border-slate-200 hover:border-slate-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-brand-blue-500 print-input-line" placeholder="Descripción de la tarea">
+          </td>
+          <td class="p-3">
+            <input type="text" value="${task.resp}" oninput="updateTaskValue(${task.id}, 'resp', this.value)" class="w-full bg-transparent border border-slate-200 hover:border-slate-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-brand-blue-500 print-input-line" placeholder="Responsable">
+          </td>
+          <td class="p-3 text-center">
+            <input type="number" min="1" max="12" value="${task.start}" oninput="updateTaskValue(${task.id}, 'start', parseInt(this.value) || 1)" class="w-16 text-center bg-transparent border border-slate-200 hover:border-slate-300 rounded px-1 py-1 text-xs focus:ring-1 focus:ring-brand-blue-500 print-input-line">
+          </td>
+          <td class="p-3 text-center">
+            <input type="number" min="1" max="12" value="${task.duration}" oninput="updateTaskValue(${task.id}, 'duration', parseInt(this.value) || 1)" class="w-16 text-center bg-transparent border border-slate-200 hover:border-slate-300 rounded px-1 py-1 text-xs focus:ring-1 focus:ring-brand-blue-500 print-input-line">
+          </td>
+          <td class="p-3 text-center no-print">
+            <button onclick="removeTaskRow(${task.id})" class="text-rose-500 hover:text-rose-700 p-1 rounded hover:bg-rose-50 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Renderiza la gráfica visual de Gantt
+    function renderGanttChart() {
+      const chartRowsContainer = document.getElementById('gantt-chart-rows');
+      if (!chartRowsContainer) return;
+      chartRowsContainer.innerHTML = '';
+
+      tasks.forEach((task, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center hover:bg-slate-100/50 p-1 rounded-lg transition-all duration-300';
+
+        // Celda izquierda con Info
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'w-1/4 pr-2';
+        infoDiv.innerHTML = `
+          <div class="font-bold text-xs text-slate-800 truncate">${task.name || `Línea ${idx + 1}`}</div>
+          <div class="text-[10px] text-brand-blue-600 font-medium truncate">${task.resp || 'Sin asignar'}</div>
+        `;
+        row.appendChild(infoDiv);
+
+        // Celda derecha con Cuadrícula de 12 días
+        const gridDiv = document.createElement('div');
+        gridDiv.className = 'w-3/4 grid grid-cols-12 gap-1 relative h-8 bg-slate-200/30 rounded-lg border border-slate-200/50';
+
+        // Dibujar líneas verticales de fondo
+        for (let i = 1; i <= 12; i++) {
+          const verticalLine = document.createElement('div');
+          verticalLine.className = 'border-r border-slate-200/40 last:border-0 h-full';
+          gridDiv.appendChild(verticalLine);
+        }
+
+        // Crear la barra de la tarea si los valores son válidos
+        if (task.duration > 0 && task.start >= 1 && task.start <= 12) {
+          const bar = document.createElement('div');
+          bar.className = 'absolute top-1 bottom-1 rounded-md bg-gradient-to-r from-brand-blue-500 to-brand-blue-600 border border-brand-blue-700 flex items-center justify-center text-[9px] text-white font-black shadow-sm transition-all duration-300 overflow-hidden';
+          
+          // Cálculo de posición porcentual en el iFrame/Pantalla
+          const startPercent = ((task.start - 1) / 12) * 100;
+          const actualDuration = Math.min(task.duration, 13 - task.start);
+          const widthPercent = (actualDuration / 12) * 100;
+
+          bar.style.left = `${startPercent}%`;
+          bar.style.width = `${widthPercent}%`;
+          bar.innerText = `${actualDuration}d`;
+
+          gridDiv.appendChild(bar);
+        }
+
+        row.appendChild(gridDiv);
+        chartRowsContainer.appendChild(row);
+      });
+    }
+
+    // Actualiza valores de tareas desde inputs
+    function updateTaskValue(taskId, field, value) {
+      const task = tasks.find(t => t.id === taskId);
+      if (task) {
+        task[field] = value;
+        renderGanttChart();
+        updateProgress();
+      }
+    }
+
+    // Añade una fila de tareas
+    function addTaskRow() {
+      const newId = tasks.length > 0 ? Math.max(...tasks.map(t => t.id)) + 1 : 1;
+      tasks.push({
+        id: newId,
+        name: 'Nueva Tarea de Control',
+        resp: 'Asignar',
+        start: 1,
+        duration: 2
+      });
+      renderTaskTable();
+      renderGanttChart();
+      updateProgress();
+      showToast("Nueva línea de actuación agregada con éxito.");
+    }
+
+    // Remueve una fila de tareas
+    function removeTaskRow(taskId) {
+      tasks = tasks.filter(t => t.id !== taskId);
+      renderTaskTable();
+      renderGanttChart();
+      updateProgress();
+      showToast("Línea de actuación eliminada del cronograma.");
+    }
+
+    // EVALUACIÓN DE LA SERIE GAMIFICADA
+    function evaluateGame() {
+      const c1 = document.getElementById('game-crisis-1').value;
+      const c2 = document.getElementById('game-crisis-2').value;
+      const c3 = document.getElementById('game-crisis-3').value;
+
+      // Base Score
+      let score = 30;
+
+      // Eval Crisis 1
+      if (c1 === 'control') score += 25; // Acción correcta
+      else if (c1 === 'recorte') score += 10; // Subóptima (Riesgo calidad)
+      else if (c1 === 'inaccion') score += 5; // Mala
+
+      // Eval Crisis 2
+      if (c2 === 'nivelacion') score += 25; // Acción correcta
+      else if (c2 === 'postergacion') score += 10; // Subóptima
+      else if (c2 === 'presion') score += 5; // Autocrático ineficiente
+
+      // Eval Crisis 3
+      if (c3 === 'negociacion') score += 20; // Acción correcta equilibrada
+      else if (c3 === 'rechazo') score += 10; // Inflexible
+      else if (c3 === 'aceleracion') score += 5; // Riesgo catastrófico
+
+      // Actualizar visualizadores de métricas
+      const scoreElement = document.getElementById('game-score');
+      const statusElement = document.getElementById('game-status');
+
+      if (scoreElement && statusElement) {
+        scoreElement.innerText = `${score} / 100 Pts`;
+        
+        if (score >= 90) {
+          statusElement.innerText = "Excelente";
+          statusElement.className = "font-extrabold text-green-400";
+        } else if (score >= 70) {
+          statusElement.innerText = "Estable";
+          statusElement.className = "font-extrabold text-brand-yellow-400";
+        } else if (score >= 50) {
+          statusElement.innerText = "Inestable";
+          statusElement.className = "font-extrabold text-orange-400";
+        } else {
+          statusElement.innerText = "Crítico";
+          statusElement.className = "font-extrabold text-rose-500 animate-pulse";
+        }
+      }
+
+      updateProgress();
+    }
+
+    // Actualización de barras de progreso general
+    function updateProgress() {
+      let filled = 0;
+
+      formFields.forEach(id => {
+        const input = document.getElementById(id);
+        if (input && input.value.trim() !== '') {
+          filled++;
+        }
+      });
+
+      const total = formFields.length;
+      const percentage = total > 0 ? Math.round((filled / total) * 100) : 0;
+      
+      const progressPercent = document.getElementById('progress-percent');
+      const progressBar = document.getElementById('progress-bar');
+
+      if (progressPercent && progressBar) {
+        progressPercent.innerText = `${percentage}%`;
+        progressBar.style.width = `${percentage}%`;
+      }
+
+      if (percentage === 100 && lastProgress < 100) {
+        showToast("¡Felicidades! Has completado el 100% de la planificación.");
+      }
+
+      lastProgress = percentage;
+    }
+
+    // Muestra notificaciones personalizadas tipo Toast
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      if (toast && toastMsg) {
+        toastMsg.innerText = message;
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        
+        setTimeout(() => {
+          toast.classList.add('translate-y-20', 'opacity-0');
+        }, 3500);
+      }
+    }
+
+    // Resetea toda la interfaz
+    function resetWorksheet() {
+      document.getElementById('student-name').value = '';
+      document.getElementById('student-grade').value = '';
+      document.getElementById('student-key').value = '';
+      document.getElementById('project-name').value = '';
+      document.getElementById('project-objective').value = '';
+      document.getElementById('project-start').value = '';
+      document.getElementById('project-end').value = '';
+      document.getElementById('pdca-text-1').value = '';
+      document.getElementById('pdca-text-2').value = '';
+      document.getElementById('game-crisis-1').value = '';
+      document.getElementById('game-crisis-2').value = '';
+      document.getElementById('game-crisis-3').value = '';
+
+      tasks = [
+        { id: 1, name: 'Definición de metas y diseño de marca', resp: 'Ana Martínez', start: 1, duration: 3 },
+        { id: 2, name: 'Compra e inventario de materias primas', resp: 'Carlos Ortiz', start: 3, duration: 4 },
+        { id: 3, name: 'Fase de producción y manufactura de lotes', resp: 'Sofía Méndez', start: 6, duration: 4 },
+        { id: 4, name: 'Distribución y venta directa al cliente', resp: 'Javier Luna', start: 9, duration: 3 }
+      ];
+
+      evaluateGame();
+      renderTaskTable();
+      renderGanttChart();
+      updateProgress();
+      showToast("Hoja de trabajo reiniciada por completo.");
+    }
+
+    // Inicialización del script en tiempo de carga
+    window.onload = function() {
+      renderTaskTable();
+      renderGanttChart();
+      evaluateGame();
+      updateProgress();
+    };
+  </script>
+</body>
+</html>
